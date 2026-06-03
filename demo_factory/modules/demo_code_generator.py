@@ -146,6 +146,59 @@ st.markdown("""
         border-radius: 18px;
         box-shadow: 0 4px 14px rgba(15,23,42,0.05);
     }}
+    .kpi-card {{
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 22px;
+        padding: 1.25rem 1.35rem;
+        min-height: 120px;
+        box-shadow: 0 14px 30px rgba(15,23,42,0.07);
+        transition: all 0.2s ease;
+    }}
+
+    .kpi-card:hover {{
+        transform: translateY(-2px);
+        box-shadow: 0 18px 40px rgba(15,23,42,0.10);
+    }}
+
+    .kpi-card-highlight {{
+        background: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
+        border: none;
+        color: white;
+    }}
+
+    .kpi-label {{
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #64748b;
+        margin-bottom: 0.65rem;
+    }}
+
+    .kpi-card-highlight .kpi-label {{
+        color: rgba(255,255,255,0.88);
+    }}
+
+    .kpi-value {{
+        font-size: 2.05rem;
+        font-weight: 950;
+        line-height: 1;
+        color: #020617;
+        margin-bottom: 0.7rem;
+    }}
+
+    .kpi-card-highlight .kpi-value {{
+        color: white;
+    }}
+
+    .kpi-subtitle {{
+        font-size: 0.83rem;
+        font-weight: 650;
+        color: #64748b;
+    }}
+
+    .kpi-card-highlight .kpi-subtitle {{
+        color: rgba(255,255,255,0.90);
+    }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -170,12 +223,12 @@ def mostrar_metricas_lead_scoring(df):
     else:
         alta = media = baja = 0
 
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Leads analizados", total)
-    col2.metric("Prioridad alta", alta)
-    col3.metric("Prioridad media", media)
-    col4.metric("Prioridad baja", baja)
-
+    mostrar_kpis([
+        {{"label": "Leads analizados", "value": total, "subtitle": "Registros procesados"}},
+        {{"label": "Prioridad alta", "value": alta, "subtitle": "Responder primero", "highlight": True}},
+        {{"label": "Prioridad media", "value": media, "subtitle": "Seguimiento activo"}},
+        {{"label": "Prioridad baja", "value": baja, "subtitle": "Menor urgencia"}},
+    ])
 
 def mostrar_metricas_resenas(df):
     total = len(df)
@@ -187,12 +240,12 @@ def mostrar_metricas_resenas(df):
     else:
         positivas = neutras = negativas = 0
 
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Reseñas analizadas", total)
-    col2.metric("Positivas", positivas)
-    col3.metric("Neutras", neutras)
-    col4.metric("Negativas", negativas)
-
+    mostrar_kpis([
+        {{"label": "Reseñas analizadas", "value": total, "subtitle": "Opiniones procesadas"}},
+        {{"label": "Positivas", "value": positivas, "subtitle": "Buena experiencia", "highlight": True}},
+        {{"label": "Neutras", "value": neutras, "subtitle": "Mejora posible"}},
+        {{"label": "Negativas", "value": negativas, "subtitle": "Requieren atención"}},
+    ])
 
 def mostrar_metricas_mensajes(df):
     total = len(df)
@@ -205,13 +258,13 @@ def mostrar_metricas_mensajes(df):
     else:
         reservas = precios = quejas = urgentes = 0
 
-    col1, col2, col3, col4, col5 = st.columns(5)
-    col1.metric("Mensajes", total)
-    col2.metric("Reservas", reservas)
-    col3.metric("Precios", precios)
-    col4.metric("Quejas", quejas)
-    col5.metric("Urgentes", urgentes)
-
+    mostrar_kpis([
+        {{"label": "Mensajes", "value": total, "subtitle": "Entradas analizadas"}},
+        {{"label": "Reservas", "value": reservas, "subtitle": "Intención comercial", "highlight": True}},
+        {{"label": "Precios", "value": precios, "subtitle": "Consultas económicas"}},
+        {{"label": "Quejas", "value": quejas, "subtitle": "Revisar atención"}},
+        {{"label": "Urgentes", "value": urgentes, "subtitle": "Responder primero"}},
+    ])
 
 def obtener_titulo_demo():
     if TIPO_DEMO == "lead_scoring":
@@ -276,33 +329,350 @@ def obtener_recomendacion(df):
 
     return "Ejecuta primero el procesamiento para obtener una recomendación automática."
 
+def metric_card(label, value, subtitle="", highlight=False):
+    clase = "kpi-card kpi-card-highlight" if highlight else "kpi-card"
+
+    st.markdown(f"""
+    <div class="{{clase}}">
+        <div class="kpi-label">{{label}}</div>
+        <div class="kpi-value">{{value}}</div>
+        <div class="kpi-subtitle">{{subtitle}}</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+def mostrar_kpis(cards):
+    cols = st.columns(len(cards))
+
+    for i, card in enumerate(cards):
+        with cols[i]:
+            metric_card(
+                card["label"],
+                card["value"],
+                card.get("subtitle", ""),
+                card.get("highlight", False)
+            )
+
 
 df, datos_procesados = cargar_datos()
 
-st.sidebar.markdown("## ProcessAI Studio")
-st.sidebar.markdown("Demo Factory")
+iniciales = "".join([p[0] for p in NOMBRE_NEGOCIO.split()[:2]]).upper()
+
+st.sidebar.markdown(f"""
+<div class="sidebar-brand">
+    <div class="brand-logo">{{iniciales}}</div>
+    <div>
+        <div class="brand-name">{{NOMBRE_NEGOCIO}}</div>
+        <div class="brand-subtitle">Panel interno</div>
+    </div>
+</div>
+
+<div class="side-item-active">📊 Panel principal</div>
+<div class="side-item">👥 Clientes</div>
+<div class="side-item">💬 Mensajes</div>
+<div class="side-item">📈 Métricas</div>
+<div class="side-item">⚙️ Ajustes</div>
+""", unsafe_allow_html=True)
+
 st.sidebar.divider()
-st.sidebar.write(f"Negocio: {{NOMBRE_NEGOCIO}}")
+
+if datos_procesados:
+    st.sidebar.success("Sistema activo")
+else:
+    st.sidebar.warning("Pendiente de procesar")
+
 st.sidebar.write(f"Sector: {{SECTOR}}")
 st.sidebar.write(f"Tipo: {{TIPO_DEMO}}")
-st.sidebar.divider()
 
 if datos_procesados:
     st.sidebar.success("Datos procesados")
 else:
     st.sidebar.warning("Pendiente de procesar")
 
+st.markdown("""
+<style>
+    #MainMenu {{visibility: hidden;}}
+    footer {{visibility: hidden;}}
+    header {{visibility: hidden;}}
 
-st.markdown(f"""
-<div class="hero-card">
-    <div class="hero-title">{{NOMBRE_NEGOCIO}}</div>
-    <div class="hero-subtitle">{{obtener_titulo_demo()}}</div>
-    <span class="pill">ProcessAI Studio</span>
-    <span class="pill">IA aplicada a negocio</span>
-    <span class="pill">Sector: {{SECTOR}}</span>
-</div>
+    .stApp {{
+        background: #f4f7fb;
+    }}
+
+    .block-container {{
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+        max-width: 1280px;
+    }}
+
+    section[data-testid="stSidebar"] {{
+        background: #071524;
+        border-right: 1px solid rgba(255,255,255,0.06);
+    }}
+
+    section[data-testid="stSidebar"] * {{
+        color: #e5eef8;
+    }}
+
+    .sidebar-brand {{
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        margin-bottom: 2rem;
+    }}
+
+    .brand-logo {{
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #16c784 0%, #06a8f4 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 900;
+        font-size: 1.05rem;
+        box-shadow: 0 12px 28px rgba(6,168,244,0.25);
+    }}
+
+    .brand-name {{
+        font-weight: 850;
+        font-size: 1.15rem;
+        color: white;
+        line-height: 1.1;
+    }}
+
+    .brand-subtitle {{
+        color: #9fb2c7;
+        font-size: 0.85rem;
+        margin-top: 0.25rem;
+    }}
+
+    .side-item {{
+        padding: 0.9rem 1rem;
+        border-radius: 14px;
+        margin-bottom: 0.45rem;
+        color: #cbd5e1;
+        font-weight: 650;
+        background: transparent;
+    }}
+
+    .side-item-active {{
+        padding: 0.9rem 1rem;
+        border-radius: 14px;
+        margin-bottom: 0.45rem;
+        color: white;
+        font-weight: 800;
+        background: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
+        box-shadow: 0 12px 26px rgba(14,165,233,0.25);
+    }}
+
+    .topbar {{
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1.4rem;
+    }}
+
+    .kicker {{
+        color: #0284c7;
+        font-size: 0.78rem;
+        font-weight: 900;
+        letter-spacing: 0.14rem;
+        text-transform: uppercase;
+        margin-bottom: 0.35rem;
+    }}
+
+    .page-title {{
+        color: #0f172a;
+        font-size: 2.2rem;
+        font-weight: 900;
+        line-height: 1.08;
+        margin: 0;
+    }}
+
+    .top-actions {{
+        display: flex;
+        gap: 0.7rem;
+    }}
+
+    .fake-button {{
+        display: inline-block;
+        background: white;
+        border: 1px solid #e2e8f0;
+        color: #0f172a;
+        padding: 0.8rem 1.1rem;
+        border-radius: 14px;
+        font-weight: 800;
+        box-shadow: 0 8px 20px rgba(15,23,42,0.06);
+    }}
+
+    .fake-button-primary {{
+        display: inline-block;
+        background: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
+        color: white;
+        padding: 0.8rem 1.1rem;
+        border-radius: 14px;
+        font-weight: 850;
+        box-shadow: 0 12px 26px rgba(14,165,233,0.22);
+    }}
+
+    .hero-card {{
+        background: #071524;
+        border-radius: 28px;
+        padding: 2.4rem 2.6rem;
+        color: white;
+        margin-bottom: 1.6rem;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 20px 45px rgba(15,23,42,0.18);
+    }}
+
+    .hero-card::after {{
+        content: "";
+        position: absolute;
+        width: 270px;
+        height: 270px;
+        right: -70px;
+        top: -70px;
+        border-radius: 50%;
+        background: rgba(20,184,166,0.28);
+    }}
+
+    .status-pill {{
+        position: absolute;
+        top: 2.2rem;
+        right: 2.2rem;
+        padding: 0.65rem 1rem;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.12);
+        border: 1px solid rgba(255,255,255,0.14);
+        color: white;
+        font-weight: 750;
+        z-index: 2;
+    }}
+
+    .status-dot {{
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        background: #22c55e;
+        border-radius: 50%;
+        margin-right: 0.45rem;
+        box-shadow: 0 0 0 6px rgba(34,197,94,0.16);
+    }}
+
+    .hero-small {{
+        color: #38bdf8;
+        font-size: 0.82rem;
+        font-weight: 900;
+        letter-spacing: 0.13rem;
+        text-transform: uppercase;
+        margin-bottom: 1rem;
+    }}
+
+    .hero-title {{
+        max-width: 780px;
+        font-size: 2rem;
+        font-weight: 900;
+        line-height: 1.18;
+        margin-bottom: 1rem;
+        position: relative;
+        z-index: 2;
+    }}
+
+    .hero-desc {{
+        max-width: 800px;
+        color: #cbd5e1;
+        font-size: 1.02rem;
+        line-height: 1.65;
+        position: relative;
+        z-index: 2;
+    }}
+
+    div[data-testid="stMetric"] {{
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 22px;
+        padding: 1.25rem 1.35rem;
+        box-shadow: 0 14px 30px rgba(15,23,42,0.07);
+    }}
+
+    div[data-testid="stMetricLabel"] {{
+        color: #64748b;
+        font-weight: 750;
+    }}
+
+    div[data-testid="stMetricValue"] {{
+        color: #020617;
+        font-size: 2rem;
+        font-weight: 900;
+    }}
+
+    .metric-highlight {{
+        background: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
+        color: white;
+        padding: 1.4rem;
+        border-radius: 22px;
+        box-shadow: 0 14px 30px rgba(14,165,233,0.2);
+    }}
+
+    .section-card {{
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 24px;
+        padding: 1.35rem;
+        box-shadow: 0 14px 35px rgba(15,23,42,0.07);
+        margin-bottom: 1.4rem;
+    }}
+
+    .section-title {{
+        font-size: 1.2rem;
+        font-weight: 900;
+        color: #0f172a;
+        margin-bottom: 0.8rem;
+    }}
+
+    .recommendation {{
+        background: linear-gradient(135deg, #ecfdf5 0%, #dff7ff 100%);
+        border: 1px solid #bae6fd;
+        color: #064e3b;
+        padding: 1.1rem;
+        border-radius: 18px;
+        font-weight: 800;
+        line-height: 1.5;
+    }}
+
+    .value-card {{
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        color: #334155;
+        padding: 1.1rem;
+        border-radius: 18px;
+        line-height: 1.6;
+        font-weight: 600;
+    }}
+
+    .warning-box {{
+        background: #fff7ed;
+        border: 1px solid #fdba74;
+        color: #9a3412;
+        padding: 1rem;
+        border-radius: 18px;
+        font-weight: 800;
+        margin-bottom: 1rem;
+    }}
+
+    .stTextInput input, .stSelectbox div[data-baseweb="select"] {{
+        border-radius: 16px;
+    }}
+
+    div[data-testid="stDataFrame"] {{
+        border-radius: 18px;
+        overflow: hidden;
+    }}
+</style>
 """, unsafe_allow_html=True)
-
 
 if df is None:
     st.error("No se encontraron datos para mostrar.")
@@ -340,11 +710,12 @@ elif TIPO_DEMO == "prediccion_abandono" and "nivel_riesgo" in df.columns:
     medio = len(df[df["nivel_riesgo"] == "Medio"])
     bajo = len(df[df["nivel_riesgo"] == "Bajo"])
 
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Clientes analizados", total)
-    col2.metric("Riesgo alto", alto)
-    col3.metric("Riesgo medio", medio)
-    col4.metric("Riesgo bajo", bajo)
+    mostrar_kpis([
+        {{"label": "Clientes analizados", "value": total, "subtitle": "Base evaluada"}},
+        {{"label": "Riesgo alto", "value": alto, "subtitle": "Acción inmediata", "highlight": True}},
+        {{"label": "Riesgo medio", "value": medio, "subtitle": "Seguimiento preventivo"}},
+        {{"label": "Riesgo bajo", "value": bajo, "subtitle": "Clientes estables"}},
+    ])
 
 elif TIPO_DEMO == "informe_automatico" and "ventas" in df.columns:
     ventas_totales = int(df["ventas"].sum())
@@ -352,11 +723,12 @@ elif TIPO_DEMO == "informe_automatico" and "ventas" in df.columns:
     incidencias = int(df["incidencias"].sum())
     satisfaccion = round(df["satisfaccion_media"].mean(), 2)
 
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Ventas totales", ventas_totales)
-    col2.metric("Clientes nuevos", clientes_nuevos)
-    col3.metric("Incidencias", incidencias)
-    col4.metric("Satisfacción media", satisfaccion)
+    mostrar_kpis([
+        {{"label": "Ventas totales", "value": ventas_totales, "subtitle": "Ingresos acumulados", "highlight": True}},
+        {{"label": "Clientes nuevos", "value": clientes_nuevos, "subtitle": "Crecimiento reciente"}},
+        {{"label": "Incidencias", "value": incidencias, "subtitle": "Puntos a revisar"}},
+        {{"label": "Satisfacción", "value": satisfaccion, "subtitle": "Media de valoraciones"}},
+    ])
 
 elif TIPO_DEMO == "segmentacion_clientes" and "segmento" in df.columns:
     total = len(df)
@@ -364,11 +736,12 @@ elif TIPO_DEMO == "segmentacion_clientes" and "segmento" in df.columns:
     dormidos = len(df[df["segmento"] == "Cliente dormido"])
     frecuentes = len(df[df["segmento"] == "Cliente frecuente"])
 
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Clientes analizados", total)
-    col2.metric("VIP", vip)
-    col3.metric("Dormidos", dormidos)
-    col4.metric("Frecuentes", frecuentes)
+    mostrar_kpis([
+        {{"label": "Clientes analizados", "value": total, "subtitle": "Base segmentada"}},
+        {{"label": "VIP", "value": vip, "subtitle": "Mayor valor", "highlight": True}},
+        {{"label": "Dormidos", "value": dormidos, "subtitle": "Reactivar campaña"}},
+        {{"label": "Frecuentes", "value": frecuentes, "subtitle": "Fidelización"}},
+    ])
 
 else:
     st.metric("Registros", len(df))
